@@ -1,0 +1,1215 @@
+<Window x:Class="GlassIsland.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Apple Dynamic Island" Width="250" Height="42"
+        WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True"
+        Background="Transparent" ShowInTaskbar="False" Topmost="True"
+        ShowActivated="False" WindowStartupLocation="Manual" UseLayoutRounding="True"
+        FontFamily="Segoe UI Variable Text, -apple-system, Segoe UI, Roboto" Foreground="White">
+
+    <Window.Resources>
+        <!-- Apple Glass Circular Button Style with Hover Scale -->
+        <Style x:Key="MacIconBtn" TargetType="Button">
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="FontFamily" Value="Segoe MDL2 Assets" />
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="Width" Value="32" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bg" CornerRadius="18" Background="{TemplateBinding Background}" RenderTransformOrigin="0.5,0.5">
+                            <Border.Effect>
+                                <DropShadowEffect Color="#D0000000" Opacity="0.72"
+                                                  BlurRadius="7" ShadowDepth="1" />
+                            </Border.Effect>
+                            <Border.RenderTransform>
+                                <ScaleTransform x:Name="btnScale" ScaleX="1" ScaleY="1" />
+                            </Border.RenderTransform>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bg" Property="Background" Value="#38FFFFFF" />
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="btnScale" Storyboard.TargetProperty="ScaleX" To="1.08" Duration="0:0:0.1" />
+                                            <DoubleAnimation Storyboard.TargetName="btnScale" Storyboard.TargetProperty="ScaleY" To="1.08" Duration="0:0:0.1" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="btnScale" Storyboard.TargetProperty="ScaleX" To="1.0" Duration="0:0:0.1" />
+                                            <DoubleAnimation Storyboard.TargetName="btnScale" Storyboard.TargetProperty="ScaleY" To="1.0" Duration="0:0:0.1" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="bg" Property="Background" Value="#55FFFFFF" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="ClockActionButton" TargetType="Button">
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Padding" Value="11,4" />
+            <Setter Property="MinWidth" Value="62" />
+            <Setter Property="Height" Value="28" />
+            <Setter Property="Background" Value="#20FFFFFF" />
+            <Setter Property="BorderBrush" Value="#38FFFFFF" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="buttonSurface" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="10">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="buttonSurface" Property="Background" Value="#45FFFFFF" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="buttonSurface" Property="Background" Value="#60FFFFFF" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="buttonSurface" Property="Opacity" Value="0.38" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+    </Window.Resources>
+
+    <Grid x:Name="Root" Background="Transparent"
+          MouseEnter="Root_MouseEnter" MouseLeave="Root_MouseLeave"
+          RenderTransformOrigin="0.5,0.5">
+        <Grid.RenderTransform>
+            <TransformGroup>
+                <ScaleTransform x:Name="PillScale" ScaleX="1" ScaleY="1" />
+                <ScaleTransform x:Name="PillBreathScale" ScaleX="1" ScaleY="1" />
+                <ScaleTransform x:Name="PillClickBounce" ScaleX="1" ScaleY="1" />
+                <ScaleTransform x:Name="PillBeatPulse" ScaleX="1" ScaleY="1" />
+                <RotateTransform x:Name="PillClickShake" Angle="0" />
+                <RotateTransform x:Name="PillWobble" Angle="0" />
+                <TranslateTransform x:Name="PillBob" Y="0" />
+            </TransformGroup>
+        </Grid.RenderTransform>
+        <Grid.ContextMenu>
+            <ContextMenu>
+                <MenuItem Header="🎵 Open Now Playing" Click="MenuNowPlaying_Click" />
+                <MenuItem Header="💬 Open WhatsApp" Click="OpenWhatsApp_Click" />
+                <MenuItem Header="⚙ Island Settings..." Click="IslandSettings_Click" />
+                <MenuItem Header="🛠 Quick Windows Settings">
+                    <MenuItem Header="Wi-Fi" Tag="ms-settings:network-wifi" Click="OpenWindowsSetting_Click" />
+                    <MenuItem Header="Bluetooth" Tag="ms-settings:bluetooth" Click="OpenWindowsSetting_Click" />
+                    <MenuItem Header="Nearby sharing" Tag="ms-settings:nearbysharing" Click="OpenWindowsSetting_Click" />
+                    <Separator />
+                    <MenuItem Header="Network &amp; Internet" Tag="ms-settings:network" Click="OpenWindowsSetting_Click" />
+                    <MenuItem Header="Sound" Tag="ms-settings:sound" Click="OpenWindowsSetting_Click" />
+                    <MenuItem Header="Display" Tag="ms-settings:display" Click="OpenWindowsSetting_Click" />
+                    <MenuItem Header="Notifications" Tag="ms-settings:notifications" Click="OpenWindowsSetting_Click" />
+                    <MenuItem Header="Personalization" Tag="ms-settings:personalization" Click="OpenWindowsSetting_Click" />
+                    <MenuItem Header="All Windows Settings" Tag="ms-settings:" Click="OpenWindowsSetting_Click" />
+                </MenuItem>
+                <MenuItem Header="📂 Apps, Settings &amp; Folders" Click="OpenAppLauncher_Click" />
+                <MenuItem Header="🔔 Enable app notifications..." Click="EnableAppNotifications_Click" />
+                <MenuItem x:Name="MenuDnd" Header="🌙 Do Not Disturb" IsCheckable="True" Click="MenuDnd_Click" />
+                <Separator />
+                <MenuItem Header="🎬 Dynamic Island Animations (from Video)">
+                    <MenuItem Header="🔒 1. Lock Screen &amp; Unlock Padlock" Click="DemoLockUnlock_Click" />
+                    <MenuItem Header="🔕 2. Silent Mode Switch" Click="DemoSilentMode_Click" />
+                    <MenuItem Header="🔔 3. Ring Mode Switch" Click="DemoRingMode_Click" />
+                    <MenuItem Header="🪫 4. Low Battery Alert (20%)" Click="DemoLowBattery_Click" />
+                    <MenuItem Header="⚡ 5. Charging Alert (Green Battery &amp; Bolt)" Click="DemoCharging_Click" />
+                    <MenuItem Header="🔴 6. Screen Recording (Countdown 3-2-1 &amp; Live)" Click="DemoScreenRecord_Click" />
+                    <MenuItem Header="🎙️ 7. Voice Recording / Memos (Live Waveform)" Click="DemoVoiceMemo_Click" />
+                    <MenuItem Header="👤 8. Face ID Unlock (Morphing Squircle)" Click="DemoFaceId_Click" />
+                    <MenuItem Header="🎧 9. AirPods Connected (Dual Pods &amp; Ring)" Click="DemoAirPods_Click" />
+                    <MenuItem Header="⏱️ 10. Timer Countdown Alert" Click="DemoTimer_Click" />
+                    <MenuItem Header="🏝️ 11. Dual Island Mode (Music + Timer Split)" Click="DemoDualIsland_Click" />
+                </MenuItem>
+                <Separator />
+                <MenuItem Header="⚡ View Battery &amp; Power Details..." Click="ViewBatteryDetails_Click" />
+                <MenuItem Header="⚡ Test Plugged In Animation" Click="TestPluggedIn_Click" />
+                <MenuItem Header="🔌 Test Unplugged Animation" Click="TestUnplugged_Click" />
+                <MenuItem Header="🪫 Test Low Battery Warning" Click="TestLowBattery_Click" />
+                <MenuItem Header="⚠️ Test Critical Battery Warning" Click="TestCriticalBattery_Click" />
+                <Separator />
+                <MenuItem Header="💬 Test WhatsApp Notification (Pop-Down)" Click="TestWhatsAppNotif_Click" />
+                <MenuItem Header="💬 Test iOS Notification Banner" Click="TestNotif_Click" />
+                <MenuItem Header="📶 Test Wi-Fi Connected Pop-Down" Click="TestWifiConnected_Click" />
+                <MenuItem Header="📶 Test Wi-Fi Disconnected Pop-Down" Click="TestWifiDisconnected_Click" />
+                <MenuItem Header="ᛒ Test Bluetooth Connected Pop-Down" Click="TestBluetoothConnected_Click" />
+                <MenuItem Header="🔊 Test Volume Pop-Down" Click="TestVolume_Click" />
+                <Separator />
+                <MenuItem x:Name="MenuStartup" Header="Launch on Windows Startup" IsCheckable="True" Click="Startup_Click" />
+                <Separator />
+                <MenuItem Header="Quit Dynamic Island" Click="Quit_Click" />
+            </ContextMenu>
+        </Grid.ContextMenu>
+
+        <!-- Liquid Glass Beat-Synchronized Background Glow Halo -->
+        <Border x:Name="BeatGlowHalo" Margin="0" CornerRadius="48" Opacity="0" IsHitTestVisible="False">
+            <Border.Background>
+                <RadialGradientBrush x:Name="BeatGlowHaloBrush" Center="0.5,0.5" GradientOrigin="0.5,0.5" RadiusX="0.85" RadiusY="1.15">
+                    <GradientStop x:Name="BeatGlowHaloCore" Color="#90758FB4" Offset="0" />
+                    <GradientStop x:Name="BeatGlowHaloMid" Color="#35758FB4" Offset="0.55" />
+                    <GradientStop Color="#00000000" Offset="1" />
+                </RadialGradientBrush>
+            </Border.Background>
+            <Border.Effect>
+                <BlurEffect Radius="22" RenderingBias="Performance" />
+            </Border.Effect>
+        </Border>
+
+        <!-- Deep obsidian Apple Dynamic Island surface with specular border & shadow -->
+        <Border x:Name="Glass" CornerRadius="48" BorderThickness="1">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                    <GradientStop Color="#FF000000" Offset="0" />
+                    <GradientStop x:Name="GlassMidStop" Color="#FF000000" Offset="0.5" />
+                    <GradientStop x:Name="GlassAccentStop" Color="#FF000000" Offset="1" />
+                </LinearGradientBrush>
+            </Border.Background>
+            <Border.BorderBrush>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                    <GradientStop Color="#28FFFFFF" Offset="0" />
+                    <GradientStop Color="#0AFFFFFF" Offset="0.5" />
+                    <GradientStop Color="#14FFFFFF" Offset="1" />
+                </LinearGradientBrush>
+            </Border.BorderBrush>
+            <Border.Effect>
+                <DropShadowEffect Color="#000000" Opacity="0.65" BlurRadius="18" ShadowDepth="3" />
+            </Border.Effect>
+        </Border>
+        <Border x:Name="ThumbnailCanvas" Margin="2" CornerRadius="46"
+                ClipToBounds="True" IsHitTestVisible="False" Visibility="Collapsed">
+            <Grid>
+                <Image x:Name="ThumbnailCanvasImageOne" Stretch="UniformToFill" Opacity="0"
+                       RenderTransformOrigin="0.5,0.5" RenderOptions.BitmapScalingMode="LowQuality">
+                    <Image.RenderTransform>
+                        <TransformGroup>
+                            <ScaleTransform x:Name="ThumbnailCanvasScaleOne" />
+                            <TranslateTransform x:Name="ThumbnailCanvasTranslateOne" />
+                        </TransformGroup>
+                    </Image.RenderTransform>
+                    <Image.Effect>
+                        <BlurEffect Radius="22" RenderingBias="Performance" />
+                    </Image.Effect>
+                </Image>
+                <Image x:Name="ThumbnailCanvasImageTwo" Stretch="UniformToFill" Opacity="0"
+                       RenderTransformOrigin="0.5,0.5" RenderOptions.BitmapScalingMode="LowQuality">
+                    <Image.RenderTransform>
+                        <TransformGroup>
+                            <ScaleTransform x:Name="ThumbnailCanvasScaleTwo" />
+                            <TranslateTransform x:Name="ThumbnailCanvasTranslateTwo" />
+                        </TransformGroup>
+                    </Image.RenderTransform>
+                    <Image.Effect>
+                        <BlurEffect Radius="22" RenderingBias="Performance" />
+                    </Image.Effect>
+                </Image>
+                <Image x:Name="RealVideoCanvasFrame" Stretch="UniformToFill" Opacity="0"
+                       RenderOptions.BitmapScalingMode="LowQuality">
+                    <Image.Effect>
+                        <BlurEffect Radius="8" RenderingBias="Performance" />
+                    </Image.Effect>
+                </Image>
+                <Border>
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                            <GradientStop Color="#66000000" Offset="0" />
+                            <GradientStop Color="#4D000000" Offset="0.52" />
+                            <GradientStop Color="#80000000" Offset="1" />
+                        </LinearGradientBrush>
+                    </Border.Background>
+                </Border>
+                <Border>
+                    <Border.Background>
+                        <RadialGradientBrush Center="0.15,0.4" GradientOrigin="0.15,0.4"
+                                             RadiusX="1" RadiusY="1.4">
+                            <GradientStop x:Name="ThumbnailTintCoreStop" Color="#46758FB4" Offset="0" />
+                            <GradientStop x:Name="ThumbnailTintEdgeStop" Color="#00758FB4" Offset="1" />
+                        </RadialGradientBrush>
+                    </Border.Background>
+                </Border>
+            </Grid>
+        </Border>
+        <!-- Internal Refractive Specular Bevel -->
+        <Border x:Name="GlassHighlight" Margin="1" CornerRadius="47" IsHitTestVisible="False"
+                BorderThickness="1">
+            <Border.BorderBrush>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                    <GradientStop Color="#40FFFFFF" Offset="0" />
+                    <GradientStop Color="#12FFFFFF" Offset="0.25" />
+                    <GradientStop Color="#00FFFFFF" Offset="0.65" />
+                    <GradientStop Color="#1AFFFFFF" Offset="1" />
+                </LinearGradientBrush>
+            </Border.BorderBrush>
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                    <GradientStop Color="#0DFFFFFF" Offset="0" />
+                    <GradientStop Color="#00000000" Offset="0.4" />
+                    <GradientStop x:Name="GlassHighlightAccentStop" Color="#08333333" Offset="1" />
+                </LinearGradientBrush>
+            </Border.Background>
+        </Border>
+
+        <!-- Specular Liquid Glass Top Rim Curvature Sheen -->
+        <Border x:Name="GlassSheen" Margin="2,1,2,0" Height="20" VerticalAlignment="Top"
+                CornerRadius="46,46,18,18" IsHitTestVisible="False">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                    <GradientStop Color="#36FFFFFF" Offset="0" />
+                    <GradientStop Color="#10FFFFFF" Offset="0.4" />
+                    <GradientStop Color="#00FFFFFF" Offset="1" />
+                </LinearGradientBrush>
+            </Border.Background>
+        </Border>
+        <Border x:Name="AlbumGlow" Margin="2" CornerRadius="46" Opacity="0" IsHitTestVisible="False">
+            <Border.Background>
+                <RadialGradientBrush x:Name="AlbumGlowBrush" Center="0.12,0.38"
+                                     GradientOrigin="0.12,0.38" RadiusX="0.95" RadiusY="1.45">
+                    <GradientStop x:Name="AlbumGlowCoreStop" Color="#D0909090" Offset="0" />
+                    <GradientStop x:Name="AlbumGlowEdgeStop" Color="#78909090" Offset="0.52" />
+                    <GradientStop Color="#00000000" Offset="1" />
+                </RadialGradientBrush>
+            </Border.Background>
+        </Border>
+        <Border x:Name="AlbumGlowSecondary" Margin="2" CornerRadius="46" Opacity="0" IsHitTestVisible="False">
+            <Border.Background>
+                <RadialGradientBrush x:Name="AlbumGlowSecondaryBrush" Center="0.85,0.8"
+                                     GradientOrigin="0.85,0.8" RadiusX="0.75" RadiusY="1.25">
+                    <GradientStop x:Name="AlbumGlowSecondaryCoreStop" Color="#B0909090" Offset="0" />
+                    <GradientStop x:Name="AlbumGlowSecondaryEdgeStop" Color="#60808080" Offset="0.5" />
+                    <GradientStop Color="#00000000" Offset="1" />
+                </RadialGradientBrush>
+            </Border.Background>
+        </Border>
+
+        <!-- 1. COMPACT PILL VIEW -->
+        <Grid x:Name="Compact" VerticalAlignment="Center" IsHitTestVisible="True" Background="Transparent"
+              PreviewMouseLeftButtonDown="Compact_PreviewMouseLeftButtonDown"
+              MouseLeftButtonUp="Compact_MouseLeftButtonUp">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="CompactMediaColumn" Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition x:Name="CompactClockColumn" Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <Grid x:Name="CompactMediaSection" Grid.Column="0" Margin="6,0,5,0"
+                  Background="Transparent" Cursor="Hand" ToolTip="Click to open media controls"
+                  MouseLeftButtonDown="CompactMedia_MouseDown">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <Border x:Name="SmallArtFrame" Width="22" Height="22" CornerRadius="7"
+                        RenderTransformOrigin="0.5,0.5">
+                    <Border.RenderTransform>
+                        <ScaleTransform x:Name="SmallArtScale" ScaleX="1" ScaleY="1" />
+                    </Border.RenderTransform>
+                    <Grid>
+                        <TextBlock x:Name="SmallGlyph" Text="♪" FontSize="13" Visibility="Collapsed"
+                                   Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   Margin="0,-1,0,0" />
+                        <Border CornerRadius="7">
+                            <Border.Background>
+                                <ImageBrush x:Name="SmallArt" Stretch="UniformToFill" />
+                            </Border.Background>
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <TextBlock x:Name="CompactTitle" Grid.Column="1" Margin="6,0,4,0" FontSize="11"
+                           FontWeight="Medium" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                           Visibility="Collapsed" />
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Grid x:Name="WaveformBars" Height="16" Width="22" VerticalAlignment="Center" Visibility="Collapsed">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Border x:Name="Wave1" Width="2.5" Height="4" CornerRadius="1.25" Background="#758FB4" Margin="0,0,1.5,0" />
+                            <Border x:Name="Wave2" Width="2.5" Height="4" CornerRadius="1.25" Background="#758FB4" Margin="0,0,1.5,0" />
+                            <Border x:Name="Wave3" Width="2.5" Height="4" CornerRadius="1.25" Background="#758FB4" Margin="0,0,1.5,0" />
+                            <Border x:Name="Wave4" Width="2.5" Height="4" CornerRadius="1.25" Background="#758FB4" Margin="0,0,1.5,0" />
+                            <Border x:Name="Wave5" Width="2.5" Height="4" CornerRadius="1.25" Background="#758FB4" />
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Grid>
+
+            <Border x:Name="CompactSplitDivider" Grid.Column="1" Width="1" Height="17"
+                    VerticalAlignment="Center" Background="#40FFFFFF" Visibility="Collapsed" />
+
+            <Grid x:Name="CompactClockSection" Grid.Column="2" Margin="5,0,7,0"
+                  Background="Transparent" Cursor="Hand" ToolTip="Click to open Clock controls"
+                  Visibility="Collapsed"
+                  MouseLeftButtonDown="CompactClock_MouseDown">
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <TextBlock Text="⏱" FontSize="12" VerticalAlignment="Center" />
+                    <TextBlock x:Name="CompactClockTitle" Margin="5,0,0,0" FontSize="10"
+                               FontWeight="SemiBold" VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </Grid>
+
+            <!-- Lock Screen Padlock (Center of Compact Island) -->
+            <Grid x:Name="LockScreenCompact" Grid.ColumnSpan="3" Visibility="Collapsed"
+                  HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <ScaleTransform x:Name="LockPadlockScale" ScaleX="1" ScaleY="1" />
+                </Grid.RenderTransform>
+                <Canvas Width="18" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <!-- Padlock Shackle: lifts & pivots open on unlock -->
+                    <Path x:Name="PadlockShackle"
+                          Data="M 4,8 L 4,5.5 C 4,2.8 6.2,0.8 9,0.8 C 11.8,0.8 14,2.8 14,5.5 L 14,8"
+                          Stroke="White" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                          RenderTransformOrigin="0.22,0.85">
+                        <Path.RenderTransform>
+                            <TransformGroup>
+                                <TranslateTransform x:Name="PadlockShackleTranslate" X="0" Y="0" />
+                                <RotateTransform x:Name="PadlockShackleRotate" Angle="0" />
+                            </TransformGroup>
+                        </Path.RenderTransform>
+                    </Path>
+                    <!-- Padlock Body -->
+                    <Border Width="14" Height="11" CornerRadius="2.5" Background="White" Margin="2,7.5,0,0">
+                        <Ellipse Width="2.5" Height="2.5" Fill="#111111" Margin="0,2.5,0,0" VerticalAlignment="Top" HorizontalAlignment="Center" />
+                    </Border>
+                </Canvas>
+            </Grid>
+
+            <Grid x:Name="ChargingCompactPanel" Grid.ColumnSpan="3" Margin="11,0"
+                  Visibility="Collapsed" IsHitTestVisible="True" Cursor="Hand"
+                  MouseLeftButtonDown="BatteryCompact_MouseDown"
+                  ToolTip="Click to view Battery &amp; Power details">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="28" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Grid Width="26" Height="26" VerticalAlignment="Center">
+                    <Border x:Name="ChargingBadge" Width="24" Height="24" CornerRadius="8"
+                            HorizontalAlignment="Center" VerticalAlignment="Center"
+                            Background="#1F55D98A" BorderBrush="#4655D98A" BorderThickness="1">
+                        <TextBlock x:Name="ChargingBadgeIcon" Text="⚡" FontSize="14" Foreground="#A8F0BC"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" Margin="0,-1,0,0" />
+                    </Border>
+                </Grid>
+                <StackPanel Grid.Column="1" Margin="8,0,6,0" VerticalAlignment="Center">
+                    <TextBlock x:Name="ChargingStatusLabel" Text="Charging" FontSize="9" FontWeight="SemiBold"
+                               Foreground="#C9FFFFFF" />
+                    <Grid x:Name="ChargingProgressTrack" Width="72" Height="3"
+                          Margin="0,4,0,0" HorizontalAlignment="Left" ClipToBounds="True">
+                        <Border Background="#26FFFFFF" CornerRadius="2" />
+                        <Border x:Name="ChargingProgressFill" Width="0"
+                                HorizontalAlignment="Left" Background="#6AEB94"
+                                CornerRadius="2" ClipToBounds="True">
+                            <Border x:Name="ChargingProgressShimmer" Width="20"
+                                    HorizontalAlignment="Left" Opacity="0.6"
+                                    CornerRadius="2">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                        <GradientStop Color="#0068F5A2" Offset="0" />
+                                        <GradientStop Color="#D868F5A2" Offset="0.5" />
+                                        <GradientStop Color="#0068F5A2" Offset="1" />
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                                <Border.RenderTransform>
+                                    <TranslateTransform x:Name="ChargingProgressShimmerTransform" X="-22" />
+                                </Border.RenderTransform>
+                            </Border>
+                        </Border>
+                    </Grid>
+                </StackPanel>
+                <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right">
+                    <TextBlock x:Name="ChargingPercentText" Text="--%" FontSize="14"
+                               FontWeight="SemiBold" Foreground="#B7F2C5"
+                               HorizontalAlignment="Right" />
+                </StackPanel>
+            </Grid>
+
+            <StackPanel x:Name="CompactEyes" Grid.ColumnSpan="3"
+                        Orientation="Vertical" HorizontalAlignment="Center"
+                        VerticalAlignment="Center" IsHitTestVisible="False"
+                        Visibility="Collapsed" AutomationProperties.Name="Pixel eyes">
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                    <Border Width="18" Height="20" CornerRadius="4"
+                            Background="#F0F5F5F7" BorderBrush="#6095A8" BorderThickness="1"
+                            RenderTransformOrigin="0.5,0.5">
+                        <Border.RenderTransform>
+                            <ScaleTransform x:Name="LeftEyeBlink" ScaleX="1" ScaleY="1" />
+                        </Border.RenderTransform>
+                        <Grid Width="12" Height="12" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Grid Width="9" Height="9" RenderTransformOrigin="0.5,0.5">
+                                <Grid.RenderTransform>
+                                    <TranslateTransform x:Name="LeftEyePupil" />
+                                </Grid.RenderTransform>
+                                <Border Background="#253B48" CornerRadius="1.5" />
+                            </Grid>
+                        </Grid>
+                    </Border>
+                    <Border Width="18" Height="20" CornerRadius="4" Margin="5,0,0,0"
+                            Background="#F0F5F5F7" BorderBrush="#6095A8" BorderThickness="1"
+                            RenderTransformOrigin="0.5,0.5">
+                        <Border.RenderTransform>
+                            <ScaleTransform x:Name="RightEyeBlink" ScaleX="1" ScaleY="1" />
+                        </Border.RenderTransform>
+                        <Grid Width="12" Height="12" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Grid Width="9" Height="9" RenderTransformOrigin="0.5,0.5">
+                                <Grid.RenderTransform>
+                                    <TranslateTransform x:Name="RightEyePupil" />
+                                </Grid.RenderTransform>
+                                <Border Background="#253B48" CornerRadius="1.5" />
+                            </Grid>
+                        </Grid>
+                    </Border>
+                </StackPanel>
+                <TextBlock x:Name="CompactWelcomeText" Margin="0,5,0,0" FontSize="8" FontWeight="SemiBold"
+                           Foreground="#E8FFFFFF" Opacity="0" Text="Welcome back, ichigoo"
+                           HorizontalAlignment="Center" Visibility="Collapsed" />
+            </StackPanel>
+        </Grid>
+
+        <!-- 2. EXPANDED macOS LIQUID GLASS CARD -->
+        <Grid x:Name="Expanded" Margin="18,14,18,12" Opacity="0" Visibility="Collapsed" IsHitTestVisible="False"
+              PreviewMouseLeftButtonDown="Expanded_PreviewMouseLeftButtonDown"
+              PreviewMouseLeftButtonUp="Expanded_PreviewMouseLeftButtonUp">
+            <Grid x:Name="PanelMedia" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <TranslateTransform x:Name="MediaPageSlide" />
+                </Grid.RenderTransform>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <Grid Grid.Row="0" Margin="12,12,12,0" Background="Transparent" Cursor="Hand"
+                      MouseLeftButtonDown="MediaBanner_MouseDown">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Large Album Artwork Squircle -->
+                    <Border Width="52" Height="52" CornerRadius="16" VerticalAlignment="Top" Background="#26FFFFFF">
+                        <Grid>
+                            <TextBlock x:Name="BigGlyph" Text="🎵" FontSize="22"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <Border CornerRadius="16">
+                                <Border.Background>
+                                    <ImageBrush x:Name="BigArt" Stretch="UniformToFill" />
+                                </Border.Background>
+                            </Border>
+                        </Grid>
+                    </Border>
+
+                    <!-- Track Details, Source App, and Controls -->
+                    <StackPanel Grid.Column="1" Margin="12,0,0,0">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="TitleBig" FontSize="14" FontWeight="SemiBold"
+                                       Grid.Column="0" TextTrimming="CharacterEllipsis" Text="No Media Playing">
+                                <TextBlock.Effect>
+                                    <DropShadowEffect Color="#E6000000" Opacity="0.9"
+                                                      BlurRadius="5" ShadowDepth="1" />
+                                </TextBlock.Effect>
+                            </TextBlock>
+                            <!-- Apple Music Live Visualizer Capsule -->
+                            <Border x:Name="LiveVisualizerBadge" Grid.Column="1" Margin="6,0,0,0"
+                                    VerticalAlignment="Center" Height="16" Width="20" Background="#1FFFFFFF"
+                                    CornerRadius="8" Padding="3,2" Visibility="Collapsed">
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <Border x:Name="EB1" Width="2" Height="4" CornerRadius="1" Background="#A8C8F0" Margin="0,0,1.5,0" />
+                                    <Border x:Name="EB2" Width="2" Height="4" CornerRadius="1" Background="#A8C8F0" Margin="0,0,1.5,0" />
+                                    <Border x:Name="EB3" Width="2" Height="4" CornerRadius="1" Background="#A8C8F0" Margin="0,0,1.5,0" />
+                                    <Border x:Name="EB4" Width="2" Height="4" CornerRadius="1" Background="#A8C8F0" />
+                                </StackPanel>
+                            </Border>
+                            <Border x:Name="SourceBadge" Grid.Column="2" Margin="6,0,0,0"
+                                    Background="#33FFFFFF" CornerRadius="8" Padding="5,1"
+                                    Cursor="Hand" MouseLeftButtonDown="OpenMediaApp_MouseDown">
+                                <TextBlock x:Name="SourceText" Text="Media" FontSize="9" FontWeight="SemiBold" Opacity="0.8">
+                                    <TextBlock.Effect>
+                                        <DropShadowEffect Color="#E6000000" Opacity="0.85"
+                                                          BlurRadius="4" ShadowDepth="1" />
+                                    </TextBlock.Effect>
+                                </TextBlock>
+                            </Border>
+                        </Grid>
+
+                        <TextBlock x:Name="ArtistBig" FontSize="11" Opacity="0.7"
+                                   TextTrimming="CharacterEllipsis" Text="Waiting for playback..." Margin="0,1,0,4">
+                            <TextBlock.Effect>
+                                <DropShadowEffect Color="#E6000000" Opacity="0.9"
+                                                  BlurRadius="5" ShadowDepth="1" />
+                            </TextBlock.Effect>
+                        </TextBlock>
+                        <TextBlock x:Name="PlaybackFeedbackText" FontSize="10" Foreground="#B7E7FF"
+                                   Visibility="Collapsed" Margin="0,-2,0,0" />
+
+                    </StackPanel>
+                </Grid>
+
+                <!-- Slim seek line and timestamps with real-time beat-synchronized physical movement & ambient glow -->
+                <StackPanel x:Name="MediaSeekControls" Grid.Row="1" Margin="12,10,12,0" Visibility="Collapsed">
+                    <!-- Interactive Seek Bar with beat pulse scale & ambient glow -->
+                    <Grid x:Name="TrackHit" Height="16" Background="Transparent"
+                          Cursor="Hand" MouseLeftButtonDown="Track_MouseDown">
+                        <Grid x:Name="ProgressTrack" Height="10" VerticalAlignment="Center"
+                              ClipToBounds="False" RenderTransformOrigin="0.5,0.5">
+                            <Grid.RenderTransform>
+                                <ScaleTransform x:Name="ProgressTrackScale" ScaleX="1" ScaleY="1" />
+                            </Grid.RenderTransform>
+                            <!-- Ambient beat-reactive glow aura directly beneath the centered bar -->
+                            <Border x:Name="ProgressBarBeatGlow" Height="10" VerticalAlignment="Center"
+                                    CornerRadius="5" Opacity="0" Background="#90758FB4">
+                                <Border.Effect>
+                                    <BlurEffect Radius="10" RenderingBias="Performance" />
+                                </Border.Effect>
+                            </Border>
+                            <Border Height="4.5" VerticalAlignment="Center"
+                                    CornerRadius="2.25" Background="#70404040" />
+                            <Border x:Name="ProgressFill" Width="0" HorizontalAlignment="Left"
+                                    Height="4.5" VerticalAlignment="Center" CornerRadius="2.25">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                        <GradientStop x:Name="ProgressFillStart" Color="#FFE0E0E0" Offset="0" />
+                                        <GradientStop x:Name="ProgressFillEnd" Color="#FFFFFFFF" Offset="1" />
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                            </Border>
+                            <Border x:Name="ProgressPlayhead" Width="9" Height="9"
+                                    HorizontalAlignment="Left" VerticalAlignment="Center"
+                                    CornerRadius="4.5" Background="White" Opacity="0"
+                                    IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5">
+                                <Border.Effect>
+                                    <DropShadowEffect Color="#A0000000" BlurRadius="5" ShadowDepth="1" />
+                                </Border.Effect>
+                                <Border.RenderTransform>
+                                    <TransformGroup>
+                                        <ScaleTransform x:Name="ProgressPlayheadScale" ScaleX="1" ScaleY="1" />
+                                        <TranslateTransform x:Name="ProgressPlayheadTransform" X="-4.5" />
+                                    </TransformGroup>
+                                </Border.RenderTransform>
+                            </Border>
+                        </Grid>
+                    </Grid>
+                    <Grid Margin="1,2,1,0">
+                        <TextBlock x:Name="TimeCurrent" Text="0:00" FontSize="10" Opacity="0.9" HorizontalAlignment="Left">
+                            <TextBlock.Effect>
+                                <DropShadowEffect Color="#E6000000" Opacity="0.9"
+                                                  BlurRadius="4" ShadowDepth="1" />
+                            </TextBlock.Effect>
+                        </TextBlock>
+                        <TextBlock x:Name="TimeTotal" Text="0:00" FontSize="10" Opacity="0.9" HorizontalAlignment="Right">
+                            <TextBlock.Effect>
+                                <DropShadowEffect Color="#E6000000" Opacity="0.9"
+                                                  BlurRadius="4" ShadowDepth="1" />
+                            </TextBlock.Effect>
+                        </TextBlock>
+                    </Grid>
+                </StackPanel>
+
+                <!-- Centered media transport controls with iOS styling -->
+                <Grid x:Name="MediaTransportControls" Grid.Row="2" Margin="8,6,8,8" Visibility="Collapsed">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="1" x:Name="MediaTransportStack" Orientation="Horizontal" HorizontalAlignment="Center">
+                        <Button x:Name="PrevBtn" Style="{StaticResource MacIconBtn}" Content="&#xE892;" ToolTip="Previous track" Click="Prev_Click" />
+                        <Button x:Name="PlayBtn" Style="{StaticResource MacIconBtn}" Content="&#xE768;" ToolTip="Play / Pause" Click="Play_Click" Margin="16,0" Width="36" Height="36" />
+                        <Button x:Name="NextBtn" Style="{StaticResource MacIconBtn}" Content="&#xE893;" ToolTip="Next track" Click="Next_Click" />
+                    </StackPanel>
+                    <Button Grid.Column="2" Style="{StaticResource MacIconBtn}" Content="&#xE7E8;" ToolTip="Sound Settings" HorizontalAlignment="Right" Margin="0,0,6,0" Tag="ms-settings:sound" Click="OpenWindowsSetting_Click" />
+                </Grid>
+
+            </Grid>
+
+            <Grid x:Name="ClockPanel" Visibility="Collapsed" Background="Transparent"
+                  RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <TranslateTransform x:Name="ClockPageSlide" />
+                </Grid.RenderTransform>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid Grid.Row="0" Margin="12,12,12,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border Width="48" Height="48" CornerRadius="16" Background="#2AFFFFFF">
+                            <TextBlock Text="⏱" FontSize="25" HorizontalAlignment="Center"
+                                       VerticalAlignment="Center" />
+                        </Border>
+                        <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="ClockModeText" FontSize="14" FontWeight="SemiBold" />
+                            <TextBlock x:Name="ClockStatusText" FontSize="11" Opacity="0.7" />
+                        </StackPanel>
+                    </StackPanel>
+                    <Button x:Name="OpenClockButton" Grid.Column="1"
+                            Style="{StaticResource ClockActionButton}" Content="Open Clock"
+                            VerticalAlignment="Center" Click="OpenClock_Click" />
+                </Grid>
+                <TextBlock x:Name="ClockValueText" Grid.Row="1" FontSize="38" FontWeight="Light"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                           Margin="6,4"
+                           RenderTransformOrigin="0.5,0.5">
+                    <TextBlock.RenderTransform>
+                        <ScaleTransform x:Name="ClockValuePulse" ScaleX="1" ScaleY="1" />
+                    </TextBlock.RenderTransform>
+                </TextBlock>
+                <StackPanel x:Name="ClockControls" Grid.Row="2" Orientation="Horizontal"
+                            HorizontalAlignment="Left" Margin="12,0,12,10" Visibility="Collapsed">
+                    <Button x:Name="ClockStartButton" Style="{StaticResource ClockActionButton}"
+                            Content="Start" ToolTip="Start or resume the Clock activity"
+                            Click="ClockControl_Click" Tag="Start" />
+                    <Button x:Name="ClockPauseButton" Style="{StaticResource ClockActionButton}"
+                            Content="Pause" Margin="7,0,0,0" ToolTip="Pause the Clock activity"
+                            Click="ClockControl_Click" Tag="Pause" />
+                    <Button x:Name="ClockStopButton" Style="{StaticResource ClockActionButton}"
+                            Content="Stop" Margin="7,0,0,0" ToolTip="Stop the timer or stop the stopwatch"
+                            Click="ClockControl_Click" Tag="Stop" />
+                </StackPanel>
+            </Grid>
+
+            <Grid x:Name="NotificationPanel" Visibility="Collapsed" Background="Transparent"
+                  MouseLeftButtonDown="NotificationPanel_MouseDown"
+                  RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <TranslateTransform x:Name="NotificationPageSlide" />
+                </Grid.RenderTransform>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border x:Name="NotificationFallbackFrame" Width="48" Height="48" CornerRadius="16" Background="#2A007AFF">
+                        <Grid>
+                            <TextBlock x:Name="NotificationFallbackIcon" Text="🔔" FontSize="22"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <Image x:Name="NotificationAppIcon" Width="42" Height="42"
+                                   Stretch="UniformToFill" Visibility="Collapsed">
+                                <Image.Clip>
+                                    <EllipseGeometry Center="21,21" RadiusX="21" RadiusY="21" />
+                                </Image.Clip>
+                            </Image>
+                        </Grid>
+                    </Border>
+                    <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                        <TextBlock x:Name="NotificationAppText" FontSize="14" FontWeight="SemiBold"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock x:Name="NotificationTimeText" FontSize="11" Opacity="0.7" />
+                    </StackPanel>
+                </StackPanel>
+                <StackPanel Grid.Row="1" Margin="2,8,2,0">
+                    <TextBlock x:Name="NotificationTitleText" FontSize="13" FontWeight="SemiBold"
+                               TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="NotificationMessageText" FontSize="11" Opacity="0.75"
+                               TextWrapping="Wrap" MaxHeight="42" TextTrimming="CharacterEllipsis"
+                               Margin="0,3,0,0" />
+                </StackPanel>
+                <StackPanel x:Name="NotificationActions" Grid.Row="2"
+                            Orientation="Horizontal" Margin="2,7,0,0"
+                            Visibility="Visible">
+                    <Button x:Name="OpenNotificationAppButton" Style="{StaticResource ClockActionButton}"
+                            Content="Open app" Click="OpenNotificationApp_Click" />
+                    <Button x:Name="ShareWhatsAppFileButton" Style="{StaticResource ClockActionButton}"
+                            Content="Share file…" Margin="7,0,0,0"
+                            Click="ShareWhatsAppFile_Click" Visibility="Collapsed" />
+                </StackPanel>
+            </Grid>
+
+            <Border x:Name="ExpandedPageIndicator" HorizontalAlignment="Right"
+                    Grid.ColumnSpan="2"
+                    VerticalAlignment="Bottom" Margin="0,0,0,0" Padding="3"
+                    CornerRadius="12" Background="#2417191D" BorderBrush="#30FFFFFF"
+                    BorderThickness="1" Visibility="Collapsed">
+                <StackPanel Orientation="Horizontal">
+                    <Border x:Name="MediaPageTab" Padding="8,4" CornerRadius="9"
+                            Background="#08FFFFFF" BorderBrush="#25FFFFFF" BorderThickness="0.5"
+                            Cursor="Hand" Tag="media"
+                            MouseLeftButtonDown="ExpandedPageTab_MouseDown">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="♫" FontSize="11" VerticalAlignment="Center" />
+                            <TextBlock x:Name="MediaPageTabLabel" Text="MUSIC" Margin="4,0,0,0" FontSize="9"
+                                       FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+                    <Border x:Name="ClockPageTab" Padding="8,4" Margin="3,0,0,0"
+                            CornerRadius="9" Background="#08FFFFFF" BorderBrush="#25FFFFFF"
+                            BorderThickness="0.5" Cursor="Hand" Tag="clock"
+                            MouseLeftButtonDown="ExpandedPageTab_MouseDown">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="◷" FontSize="11" VerticalAlignment="Center" />
+                            <TextBlock x:Name="ClockPageTabLabel" Text="CLOCK" Margin="4,0,0,0" FontSize="9"
+                                       FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+                    <Border x:Name="NotificationPageTab" Padding="8,4" Margin="3,0,0,0"
+                            CornerRadius="9" Background="#08FFFFFF" BorderBrush="#25FFFFFF"
+                            BorderThickness="0.5" Cursor="Hand" Tag="notification"
+                            MouseLeftButtonDown="ExpandedPageTab_MouseDown">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="◉" FontSize="11" VerticalAlignment="Center" />
+                            <TextBlock x:Name="NotificationPageTabLabel" Text="ALERT" Margin="4,0,0,0" FontSize="9"
+                                       FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+
+        </Grid>
+
+        <!-- 3. ALERT / NOTIFICATION BANNER VIEW -->
+        <Grid x:Name="AlertBanner" Margin="14,6,14,6" Opacity="0" Visibility="Collapsed"
+              IsHitTestVisible="False" Background="Transparent" Cursor="Hand"
+              MouseLeftButtonDown="AlertBanner_MouseDown">
+
+            <!-- Generic Alert / Notification Layout (for Windows notifications, Volume, etc.) -->
+            <Grid x:Name="GenericAlertLayout" Visibility="Visible">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Alert Icon with Spring Scale and Glowing Ripple Pulse Ring -->
+                <Grid Grid.Column="0" VerticalAlignment="Center">
+                    <Border x:Name="AlertPulseRing" Width="32" Height="32" CornerRadius="16"
+                            BorderThickness="1.5" BorderBrush="#30D158" Opacity="0"
+                            IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5">
+                        <Border.RenderTransform>
+                            <ScaleTransform x:Name="AlertPulseRingScale" ScaleX="1" ScaleY="1" />
+                        </Border.RenderTransform>
+                    </Border>
+                    <Border x:Name="AlertIconBg" Width="32" Height="32" CornerRadius="16"
+                            Background="#2A30D158" VerticalAlignment="Center"
+                            RenderTransformOrigin="0.5,0.5">
+                        <Border.RenderTransform>
+                            <ScaleTransform x:Name="AlertIconScale" ScaleX="1" ScaleY="1" />
+                        </Border.RenderTransform>
+                        <Grid>
+                            <TextBlock x:Name="AlertIcon" Text="⚡" FontSize="16"
+                                       FontFamily="Segoe MDL2 Assets, Segoe UI Emoji"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       RenderTransformOrigin="0.5,0.5">
+                                <TextBlock.RenderTransform>
+                                    <TransformGroup>
+                                        <TranslateTransform x:Name="AlertIconTranslate" X="0" Y="0" />
+                                        <RotateTransform x:Name="AlertIconRotate" Angle="0" />
+                                    </TransformGroup>
+                                </TextBlock.RenderTransform>
+                            </TextBlock>
+                            <Border x:Name="AlertBatteryRing" Width="32" Height="32" CornerRadius="16"
+                                    BorderThickness="2" BorderBrush="#30D158" Opacity="0"
+                                    IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5">
+                                <Border.RenderTransform>
+                                    <ScaleTransform x:Name="AlertBatteryRingScale" ScaleX="1" ScaleY="1" />
+                                </Border.RenderTransform>
+                            </Border>
+                            <Image x:Name="AlertAppIcon" Width="32" Height="32" Stretch="UniformToFill"
+                                   Visibility="Collapsed">
+                                <Image.Clip>
+                                    <EllipseGeometry Center="16,16" RadiusX="16" RadiusY="16" />
+                                </Image.Clip>
+                            </Image>
+                            <TextBlock x:Name="PowerSpark" Text="✦" FontSize="11" FontWeight="Bold"
+                                       Foreground="#8CFFD2" Visibility="Collapsed"
+                                       IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       Margin="12,-12,0,0" Opacity="0.95">
+                                <TextBlock.RenderTransform>
+                                    <TranslateTransform x:Name="PowerSparkTranslate" X="0" Y="0" />
+                                </TextBlock.RenderTransform>
+                            </TextBlock>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <!-- Alert Text Block with Slide-in Transform -->
+                <StackPanel x:Name="AlertTextBlock" Grid.Column="1" Margin="12,0,8,0" VerticalAlignment="Center"
+                            RenderTransformOrigin="0,0.5">
+                    <StackPanel.RenderTransform>
+                        <TranslateTransform x:Name="AlertTextTranslate" X="0" />
+                    </StackPanel.RenderTransform>
+                    <TextBlock x:Name="AlertTitle" Text="Fast Charging" FontSize="13"
+                               FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="White" />
+                    <TextBlock x:Name="AlertSubtitle" Text="85% battery remaining" FontSize="11"
+                               Opacity="0.75" TextTrimming="CharacterEllipsis" Margin="0,1,0,0" Foreground="#E0FFFFFF" />
+                    <Slider x:Name="AlertVolumeSlider" Minimum="0" Maximum="100"
+                            Height="16" Margin="0,1,4,0" Visibility="Collapsed"
+                            IsMoveToPointEnabled="True" Focusable="False"
+                            ValueChanged="AlertVolumeSlider_ValueChanged" />
+                </StackPanel>
+
+                <!-- Alert Metric Pill Badge with Spring Bounce -->
+                <Border x:Name="AlertPillBadge" Grid.Column="2" Background="#2630D158"
+                        CornerRadius="10" Padding="8,4" VerticalAlignment="Center" HorizontalAlignment="Right"
+                        RenderTransformOrigin="0.5,0.5">
+                    <Border.RenderTransform>
+                        <ScaleTransform x:Name="AlertPillScale" ScaleX="1" ScaleY="1" />
+                    </Border.RenderTransform>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Ellipse x:Name="AlertDot" Width="6" Height="6" Fill="#30D158" Margin="0,0,5,0" />
+                        <StackPanel x:Name="VolumeMeter" Orientation="Horizontal" Height="12"
+                                    VerticalAlignment="Center" Margin="0,0,5,0"
+                                    Visibility="Collapsed">
+                            <Border x:Name="VolumeBar1" Width="2.5" Height="3" CornerRadius="1.25"
+                                    Background="#DCEBFF" VerticalAlignment="Bottom" Margin="0,0,2,0" />
+                            <Border x:Name="VolumeBar2" Width="2.5" Height="5" CornerRadius="1.25"
+                                    Background="#DCEBFF" VerticalAlignment="Bottom" Margin="0,0,2,0" />
+                            <Border x:Name="VolumeBar3" Width="2.5" Height="7" CornerRadius="1.25"
+                                    Background="#DCEBFF" VerticalAlignment="Bottom" Margin="0,0,2,0" />
+                            <Border x:Name="VolumeBar4" Width="2.5" Height="9" CornerRadius="1.25"
+                                    Background="#DCEBFF" VerticalAlignment="Bottom" Margin="0,0,2,0" />
+                            <Border x:Name="VolumeBar5" Width="2.5" Height="12" CornerRadius="1.25"
+                                    Background="#DCEBFF" VerticalAlignment="Bottom" />
+                        </StackPanel>
+                        <TextBlock x:Name="AlertMetric" Text="Connected" FontSize="11"
+                                   FontWeight="SemiBold" Foreground="#30D158" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- 1. Silent / Ring Alert Layout (from Video 00:06 - 00:10) -->
+            <Grid x:Name="SilentRingLayout" Visibility="Collapsed" Margin="6,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Grid Grid.Column="0" VerticalAlignment="Center" Margin="4,0,0,0">
+                    <Grid.RenderTransform>
+                        <RotateTransform x:Name="SilentBellRotate" Angle="0" CenterX="12" CenterY="3" />
+                    </Grid.RenderTransform>
+                    <!-- Ringing Bell (White with sound waves) -->
+                    <Canvas x:Name="RingBellCanvas" Width="24" Height="22" Visibility="Collapsed">
+                        <Path Data="M 3,6 A 8,8 0 0 0 3,16 M 1,4 A 11,11 0 0 0 1,18" Stroke="#FFFFFF" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Opacity="0.85" />
+                        <Path Data="M 12,3 C 10,3 8.5,4.5 8.5,6.5 L 8.5,12 C 8.5,13.5 7,14.5 6,15.5 L 18,15.5 C 17,14.5 15.5,13.5 15.5,12 L 15.5,6.5 C 15.5,4.5 14,3 12,3 Z M 10.5,16.5 C 10.5,17.5 11.2,18.5 12,18.5 C 12.8,18.5 13.5,17.5 13.5,16.5 Z" Fill="#FFFFFF" />
+                        <Path Data="M 21,6 A 8,8 0 0 1 21,16 M 23,4 A 11,11 0 0 1 23,18" Stroke="#FFFFFF" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Opacity="0.85" />
+                    </Canvas>
+                    <!-- Silent Bell (Orange with slash) -->
+                    <Canvas x:Name="SilentBellCanvas" Width="24" Height="22" Visibility="Visible">
+                        <Path Data="M 12,3 C 10,3 8.5,4.5 8.5,6.5 L 8.5,12 C 8.5,13.5 7,14.5 6,15.5 L 18,15.5 C 17,14.5 15.5,13.5 15.5,12 L 15.5,6.5 C 15.5,4.5 14,3 12,3 Z M 10.5,16.5 C 10.5,17.5 11.2,18.5 12,18.5 C 12.8,18.5 13.5,17.5 13.5,16.5 Z" Fill="#FF9500" />
+                        <Line X1="4" Y1="19" X2="20" Y2="3" Stroke="#FF453A" StrokeThickness="2.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                    </Canvas>
+                </Grid>
+                <!-- Right Capsule / Label -->
+                <Border x:Name="SilentBadge" Grid.Column="2" Background="#FF453A" CornerRadius="12" Padding="12,3" Margin="0,0,4,0" VerticalAlignment="Center">
+                    <TextBlock x:Name="SilentBadgeText" Text="Silent" FontSize="12" FontWeight="SemiBold" Foreground="White" />
+                </Border>
+                <TextBlock x:Name="RingTextLabel" Grid.Column="2" Text="Ring" FontSize="13" FontWeight="SemiBold" Foreground="White" Margin="0,0,8,0" VerticalAlignment="Center" Visibility="Collapsed" />
+            </Grid>
+
+            <!-- 2. Authentic Battery Alert Layout (Charging & Low Battery from Video 00:11 - 00:16) -->
+            <Grid x:Name="BatteryStatusLayout" Visibility="Collapsed" Margin="8,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="BatteryStatusText" Grid.Column="0" Text="Charging" FontSize="13" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center" Margin="6,0,0,0" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,6,0">
+                    <TextBlock x:Name="BatteryPercentText" Text="88%" FontSize="13" FontWeight="SemiBold" Foreground="#30D158" VerticalAlignment="Center" Margin="0,0,7,0" />
+                    <!-- Apple Horizontal Battery Glyph -->
+                    <Grid VerticalAlignment="Center">
+                        <Border x:Name="BatteryShell" Width="26" Height="13" CornerRadius="3.5" BorderThickness="1.2" BorderBrush="#30D158" Background="#1830D158">
+                            <Grid Margin="1.2">
+                                <Border x:Name="BatteryFill" HorizontalAlignment="Left" Width="18" Background="#30D158" CornerRadius="2" />
+                                <Path x:Name="BatteryBolt" Data="M 11,1 L 7,7 L 10,7 L 9,12 L 14,6 L 11,6 Z" Fill="White" HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                                    <Path.RenderTransform>
+                                        <ScaleTransform ScaleX="0.75" ScaleY="0.75" />
+                                    </Path.RenderTransform>
+                                </Path>
+                            </Grid>
+                        </Border>
+                        <Border x:Name="BatteryNub" Width="2" Height="5" CornerRadius="0,1,1,0" Background="#30D158" HorizontalAlignment="Right" Margin="0,0,-2.5,0" VerticalAlignment="Center" />
+                    </Grid>
+                </StackPanel>
+            </Grid>
+
+            <!-- 3. AirPods / Bluetooth Connected Layout (from Video 00:36 - 00:37) -->
+            <Grid x:Name="AirPodsLayout" Visibility="Collapsed" Margin="8,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <!-- AirPods Pro Vector Glyph -->
+                <Canvas Grid.Column="0" Width="26" Height="22" VerticalAlignment="Center" Margin="6,0,0,0">
+                    <Path Data="M 6,3 C 4,3 2.5,4.5 2.5,6.5 C 2.5,8 3.5,9.2 5,9.7 L 7,17 C 7.2,17.8 8,18 8.5,17.6 C 9,17.2 9,16.5 8.8,15.8 L 7.5,9.8 C 8.5,9.2 9,8 9,6.5 C 9,4.5 7.5,3 6,3 Z" Fill="White" />
+                    <Path Data="M 18,3 C 16,3 14.5,4.5 14.5,6.5 C 14.5,8 15.5,9.2 17,9.7 L 19,17 C 19.2,17.8 20,18 20.5,17.6 C 21,17.2 21,16.5 20.8,15.8 L 19.5,9.8 C 20.5,9.2 21,8 21,6.5 C 21,4.5 19.5,3 18,3 Z" Fill="White" />
+                </Canvas>
+                <TextBlock x:Name="AirPodsDeviceName" Grid.Column="1" Text="AirPods Pro" FontSize="12" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center" Margin="8,0,0,0" TextTrimming="CharacterEllipsis" />
+                <!-- Circular Battery Ring Gauge -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,6,0">
+                    <Grid Width="22" Height="22" VerticalAlignment="Center">
+                        <Ellipse Width="20" Height="20" Stroke="#30FFFFFF" StrokeThickness="2.2" />
+                        <Ellipse x:Name="AirPodsBatteryArc" Width="20" Height="20" Stroke="#30D158" StrokeThickness="2.2" StrokeDashArray="3.14 0" StrokeDashCap="Round" />
+                        <TextBlock x:Name="AirPodsBatteryText" Text="100%" FontSize="7.5" FontWeight="Bold" Foreground="#30D158" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Grid>
+                </StackPanel>
+            </Grid>
+
+            <!-- 4. Screen Recording Layout (Countdown, Live, & Saved from Video 00:17 - 00:22) -->
+            <Grid x:Name="ScreenRecordLayout" Visibility="Collapsed" Margin="6,0">
+                <!-- 4A. Countdown State (3 -> 2 -> 1) -->
+                <Grid x:Name="ScreenRecordCountdownGrid" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Grid Width="22" Height="22" Margin="0,0,8,0">
+                            <Ellipse Stroke="#FF3B30" StrokeThickness="2" />
+                            <Ellipse Width="10" Height="10" Fill="#FF3B30" />
+                        </Grid>
+                        <TextBlock x:Name="ScreenRecordCountdownNumber" Text="3" FontSize="16" FontWeight="Bold" Foreground="White" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                            <TextBlock.RenderTransform>
+                                <ScaleTransform x:Name="CountdownNumberScale" ScaleX="1" ScaleY="1" />
+                            </TextBlock.RenderTransform>
+                        </TextBlock>
+                    </StackPanel>
+                </Grid>
+
+                <!-- 4B. Live Recording State -->
+                <Grid x:Name="ScreenRecordLiveGrid" Visibility="Visible">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <!-- Pulsing Red Recording Dot -->
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
+                        <Grid Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,6,0">
+                            <Ellipse x:Name="RecHaloRing" Width="16" Height="16" Stroke="#FF3B30" StrokeThickness="1" Opacity="0.4" RenderTransformOrigin="0.5,0.5">
+                                <Ellipse.RenderTransform>
+                                    <ScaleTransform x:Name="RecHaloScale" ScaleX="1" ScaleY="1" />
+                                </Ellipse.RenderTransform>
+                            </Ellipse>
+                            <Ellipse x:Name="RecDot" Width="10" Height="10" Fill="#FF3B30" HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                                <Ellipse.RenderTransform>
+                                    <ScaleTransform x:Name="RecDotScale" ScaleX="1" ScaleY="1" />
+                                </Ellipse.RenderTransform>
+                            </Ellipse>
+                        </Grid>
+                        <TextBlock Text="Screen Recording" FontSize="11" FontWeight="SemiBold" Foreground="#E0FFFFFF" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <TextBlock x:Name="ScreenRecordLiveTimer" Grid.Column="1" Text="0:03" FontSize="13" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center" Margin="0,0,10,0" FontFamily="Segoe UI Variable Text, Segoe UI, Consolas" />
+                </Grid>
+
+                <!-- 4C. Saved State -->
+                <Grid x:Name="ScreenRecordSavedGrid" Visibility="Collapsed">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Grid Width="16" Height="16" VerticalAlignment="Center" Margin="6,0,0,0">
+                        <Ellipse Width="10" Height="10" Fill="#FF3B30" />
+                    </Grid>
+                    <TextBlock Grid.Column="1" Text="Recording Saved to Photos" FontSize="11.5" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center" Margin="8,0,0,0" TextTrimming="CharacterEllipsis" />
+                    <!-- Video Thumbnail Preview -->
+                    <Border Grid.Column="2" Width="24" Height="24" CornerRadius="6" Background="#26FFFFFF" Margin="0,0,6,0" VerticalAlignment="Center">
+                        <TextBlock Text="▶" FontSize="9" Foreground="#30D158" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="1,0,0,0" />
+                    </Border>
+                </Grid>
+            </Grid>
+
+            <!-- 5. Voice Recording / Memos Layout (from Video 00:23 - 00:33) -->
+            <Grid x:Name="VoiceMemoLayout" Visibility="Collapsed" Margin="6,0">
+                <!-- 5A. Active Recording with Waveforms -->
+                <Grid x:Name="VoiceMemoLiveGrid" Visibility="Visible">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <!-- Animated Waveform Bars Stack -->
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,0,0">
+                        <Border x:Name="VBar1" Width="2.2" Height="6" CornerRadius="1.1" Background="#FF3B30" Margin="0,0,1.5,0" />
+                        <Border x:Name="VBar2" Width="2.2" Height="10" CornerRadius="1.1" Background="#FF3B30" Margin="0,0,1.5,0" />
+                        <Border x:Name="VBar3" Width="2.2" Height="14" CornerRadius="1.1" Background="#FF3B30" Margin="0,0,1.5,0" />
+                        <Border x:Name="VBar4" Width="2.2" Height="8" CornerRadius="1.1" Background="#FF3B30" Margin="0,0,1.5,0" />
+                        <Border x:Name="VBar5" Width="2.2" Height="12" CornerRadius="1.1" Background="#FF3B30" Margin="0,0,1.5,0" />
+                        <Border x:Name="VBar6" Width="2.2" Height="15" CornerRadius="1.1" Background="#FF3B30" Margin="0,0,1.5,0" />
+                        <Border x:Name="VBar7" Width="2.2" Height="11" CornerRadius="1.1" Background="#FF3B30" Margin="0,0,1.5,0" />
+                        <Border x:Name="VBar8" Width="2.2" Height="16" CornerRadius="1.1" Background="#FF3B30" Margin="0,0,1.5,0" />
+                        <Border x:Name="VBar9" Width="2.2" Height="9" CornerRadius="1.1" Background="#FF3B30" Margin="0,0,1.5,0" />
+                        <Border x:Name="VBar10" Width="2.2" Height="13" CornerRadius="1.1" Background="#FF3B30" Margin="0,0,1.5,0" />
+                        <Border x:Name="VBar11" Width="2.2" Height="7" CornerRadius="1.1" Background="#FF3B30" Margin="0,0,1.5,0" />
+                        <Border x:Name="VBar12" Width="2.2" Height="5" CornerRadius="1.1" Background="#FF3B30" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,6,0">
+                        <TextBlock x:Name="VoiceMemoTimerText" Text="00:02" FontSize="12" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center" Margin="0,0,8,0" FontFamily="Segoe UI Variable Text, Consolas" />
+                        <!-- Red Stop Button -->
+                        <Grid Width="20" Height="20" VerticalAlignment="Center">
+                            <Ellipse Stroke="#FF3B30" StrokeThickness="1.8" />
+                            <Border Width="8" Height="8" CornerRadius="2" Background="#FF3B30" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Grid>
+                    </StackPanel>
+                </Grid>
+
+                <!-- 5B. Stopped / Saved State -->
+                <Grid x:Name="VoiceMemoSavedGrid" Visibility="Collapsed">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <!-- Flattened audio track line -->
+                    <Grid VerticalAlignment="Center" Margin="8,0,0,0">
+                        <Border Height="3" CornerRadius="1.5" Background="#40FFFFFF" HorizontalAlignment="Stretch" />
+                        <Border Width="12" Height="12" CornerRadius="6" Background="White" HorizontalAlignment="Left" Margin="40,0,0,0" />
+                    </Grid>
+                    <!-- Green Checkmark Circle -->
+                    <Grid Grid.Column="1" Width="20" Height="20" VerticalAlignment="Center" Margin="0,0,8,0">
+                        <Ellipse Fill="#30D158" />
+                        <TextBlock Text="✓" FontSize="11" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-1,0,0" />
+                    </Grid>
+                </Grid>
+            </Grid>
+
+            <!-- 6. Authentic Face ID Squircle Morphing Animation (from Video 00:34 - 00:35) -->
+            <Grid x:Name="FaceIdLayout" Visibility="Collapsed" Width="90" Height="90" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <!-- 4 Viewfinder Corner Brackets -->
+                <Canvas Width="74" Height="74" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <Path Data="M 16,4 L 8,4 A 4,4 0 0 0 4,8 L 4,16" Stroke="#DCE4EC" StrokeThickness="2.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                    <Path Data="M 58,4 L 66,4 A 4,4 0 0 1 70,8 L 70,16" Stroke="#DCE4EC" StrokeThickness="2.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                    <Path Data="M 4,58 L 4,66 A 4,4 0 0 0 8,70 L 16,70" Stroke="#DCE4EC" StrokeThickness="2.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                    <Path Data="M 70,58 L 70,66 A 4,4 0 0 1 66,70 L 58,70" Stroke="#DCE4EC" StrokeThickness="2.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                </Canvas>
+                <!-- Face Features -->
+                <Grid x:Name="FaceIdFeatures" Width="50" Height="50" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,12,0,0" VerticalAlignment="Top">
+                        <Border Width="4" Height="6" CornerRadius="2" Background="#DCE4EC" Margin="0,0,14,0" />
+                        <Border Width="4" Height="6" CornerRadius="2" Background="#DCE4EC" />
+                    </StackPanel>
+                    <Border Width="2.2" Height="8" CornerRadius="1.1" Background="#DCE4EC" HorizontalAlignment="Center" Margin="0,22,0,0" VerticalAlignment="Top" />
+                    <Path Data="M 16,34 Q 25,43 34,34" Stroke="#DCE4EC" StrokeThickness="2.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Top" />
+                    <!-- Scanning Laser Beam -->
+                    <Border x:Name="FaceIdScanLaser" Height="2" HorizontalAlignment="Stretch" Margin="4,0" Background="#805AC8FA" VerticalAlignment="Top" Opacity="0">
+                        <Border.Effect>
+                            <BlurEffect Radius="4" />
+                        </Border.Effect>
+                        <Border.RenderTransform>
+                            <TranslateTransform x:Name="FaceIdLaserTranslate" Y="0" />
+                        </Border.RenderTransform>
+                    </Border>
+                </Grid>
+                <!-- Green Success Checkmark Pop -->
+                <Grid x:Name="FaceIdSuccessCheck" Width="46" Height="46" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0" RenderTransformOrigin="0.5,0.5">
+                    <Grid.RenderTransform>
+                        <ScaleTransform x:Name="FaceIdCheckScale" ScaleX="0.4" ScaleY="0.4" />
+                    </Grid.RenderTransform>
+                    <Ellipse Fill="#30D158" />
+                    <Path Data="M 13,23 L 20,30 L 33,16" Stroke="White" StrokeThickness="3.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Grid>
+            </Grid>
+
+            <!-- 7. Timer Alert Layout (from Video 00:42 - 00:45) -->
+            <Grid x:Name="TimerLayout" Visibility="Collapsed" Margin="8,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Grid Grid.Column="0" Width="24" Height="24" VerticalAlignment="Center" Margin="4,0,0,0">
+                    <Ellipse Width="22" Height="22" Stroke="#30FF9500" StrokeThickness="2.2" />
+                    <Ellipse x:Name="TimerPieArc" Width="22" Height="22" Stroke="#FF9500" StrokeThickness="2.2" StrokeDashArray="2.4 1.2" StrokeDashCap="Round" />
+                    <TextBlock Text="⏱" FontSize="11" Foreground="#FF9500" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-1,0,0" />
+                </Grid>
+                <TextBlock Grid.Column="1" Text="Timer" FontSize="13" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center" Margin="8,0,0,0" />
+                <TextBlock x:Name="TimerCountdownText" Grid.Column="2" Text="0:57" FontSize="14" FontWeight="SemiBold" Foreground="#FF9500" VerticalAlignment="Center" Margin="0,0,8,0" FontFamily="Segoe UI Variable Text, Consolas" />
+            </Grid>
+
+            <!-- 8. Dynamic Island Volume HUD Layout -->
+            <Grid x:Name="VolumeHudLayout" Visibility="Collapsed" Margin="10,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Left: Apple Speaker Glyph with Spring Pop & Click to Mute -->
+                <Grid Grid.Column="0" VerticalAlignment="Center" Margin="2,0,10,0" Cursor="Hand"
+                      MouseLeftButtonDown="VolumeSpeaker_MouseDown" ToolTip="Click to Mute / Unmute"
+                      RenderTransformOrigin="0.5,0.5">
+                    <Grid.RenderTransform>
+                        <ScaleTransform x:Name="VolumeSpeakerScale" ScaleX="1" ScaleY="1" />
+                    </Grid.RenderTransform>
+                    <TextBlock x:Name="VolumeSpeakerIcon" Text="&#xE767;" FontFamily="Segoe MDL2 Assets"
+                               FontSize="16" Foreground="#FFFFFF" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                </Grid>
+
+                <!-- Center: Fluid Liquid Capsule Track (Interactive Drag & Click) -->
+                <Grid Grid.Column="1" VerticalAlignment="Center" Margin="0,0,10,0" Height="14"
+                      x:Name="VolumeCapsuleTrack" Background="Transparent"
+                      Cursor="Hand" MouseLeftButtonDown="VolumeCapsule_MouseDown" MouseMove="VolumeCapsule_MouseMove">
+                    <!-- Translucent Track -->
+                    <Border Background="#30FFFFFF" CornerRadius="7" Height="14" />
+                    <!-- Fluid Fill Bar -->
+                    <Border x:Name="VolumeCapsuleFill" HorizontalAlignment="Left" Width="80"
+                            Background="#FFFFFF" CornerRadius="7" Height="14">
+                        <Border.Effect>
+                            <DropShadowEffect Color="#FFFFFF" Opacity="0.3" BlurRadius="6" ShadowDepth="0" />
+                        </Border.Effect>
+                    </Border>
+                </Grid>
+
+                <!-- Right: Bold Percentage Badge -->
+                <Border Grid.Column="2" x:Name="VolumePercentBadge" Background="#22FFFFFF"
+                        CornerRadius="8" Padding="7,2" VerticalAlignment="Center" Margin="0,0,2,0">
+                    <TextBlock x:Name="VolumePercentText" Text="78%" FontSize="12"
+                               FontWeight="Bold" Foreground="#FFFFFF" VerticalAlignment="Center" />
+                </Border>
+            </Grid>
+
+        </Grid>
+
+        <!-- Dual Island Secondary Detached Bubble (from Video 00:45) -->
+        <Border x:Name="SecondaryIslandBubble" Width="38" Height="38" CornerRadius="19"
+                HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,2,0"
+                Background="#FF000000" BorderBrush="#35FFFFFF" BorderThickness="1"
+                Visibility="Collapsed" Cursor="Hand" MouseLeftButtonDown="SecondaryBubble_MouseDown"
+                ToolTip="Click to open Timer / Clock">
+            <Border.Effect>
+                <DropShadowEffect Color="#B0000000" BlurRadius="8" ShadowDepth="1" />
+            </Border.Effect>
+            <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Ellipse Width="24" Height="24" Stroke="#30FF9500" StrokeThickness="2.2" />
+                <Ellipse x:Name="SecondaryBubblePie" Width="24" Height="24" Stroke="#FF9500" StrokeThickness="2.2"
+                         StrokeDashArray="2.4 1.2" StrokeDashCap="Round" />
+                <TextBlock x:Name="SecondaryBubbleText" Text="⏱" FontSize="11" Foreground="#FF9500"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-1,0,0" />
+            </Grid>
+        </Border>
+    </Grid>
+</Window>
